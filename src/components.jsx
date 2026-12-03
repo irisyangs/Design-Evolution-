@@ -49,7 +49,7 @@ export function KeepPanel({ domain, parent, trail, kept, borrowing, onToggle, on
               onDrop={(e) => { e.preventDefault(); onDropTile(f.id, Number(e.dataTransfer.getData('text/plain'))); }}>
               <Sketch domain={domain} genome={featureSample(domain, f, parent)} px={56} />
               <div className="chip-name">{n + 1}. {f.name}{none ? ' (none)' : ''}</div>
-              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'changing'}</div>
+              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'Will vary'}</div>
             </button>
           );
         })}
