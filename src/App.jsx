@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { domains } from './domains/index.js';
 import { randomGenome, nextGeneration, mutate, borrowFeature } from './engine.js';
-import { Sketch, Chooser, KeepPanel, Trail, RenderStep } from './components.jsx';
+import { Sketch, Chooser, KeepPanel, Trail, RenderStep, Stepper } from './components.jsx';
 import { renderers } from './renderers.js';
 
 const COUNT = 36;
@@ -114,6 +114,14 @@ export default function App() {
     pick(g, 0.04 + (1 - (e.clientY - box.top) / box.height) * 0.34);     // top of the tile = wild, bottom = fine
   }
 
+function goStep(n) {
+  if (n === 1) {
+    if (trail.length && !window.confirm('Go back to choosing a product? Your current design will be cleared.')) return;
+    setRender(null); setDomain(null);
+  } else if (n === 2) {
+    setRender(null);
+  }
+}
   // Keys 1 to 9 keep or free a feature.
   useEffect(() => {
     const onKey = (e) => {
@@ -141,7 +149,8 @@ export default function App() {
     return (
       <main>
         <header><h1>Design Evolution Explorer</h1></header>
-        <p className="status">Step 1 of 3. What do you want to design?</p>
+        <Stepper current={1} onGo={goStep} />
+        <p className="status"> What do you want to design?</p>
         <Chooser domains={domains} samples={samples} onChoose={start} />
       </main>
     );
@@ -151,7 +160,8 @@ export default function App() {
     return (
       <main>
         <header><h1>Design Evolution Explorer</h1><span className="where">{domain.name}</span></header>
-        <p className="status">Step 3 of 3. Render it, then download the result or go back and keep evolving.</p>
+        <Stepper current={3} onGo={goStep} />
+        <p className="status">Render it, then download the result or go back and keep evolving.</p>
         <RenderStep domain={domain} design={render.design} result={render.result}
           rendering={rendering} progress={renderProgress} error={renderError}
           onAgain={runRender}
@@ -170,10 +180,12 @@ export default function App() {
           <button type="button" onClick={() => start(domain)}>Start over</button>
           <button type="button" onClick={() => setDomain(null)}>Change category</button>
         </div>
+
       </header>
+      <Stepper current={2} onGo={goStep} />
       <p className="status">
         {borrowMode ? (donor == null ? 'Click the tile that has the feature you want.' : 'Now click the chip for that feature.')
-          : 'Step 2 of 3. Click the one closest to the design in your head. Click high on a tile for wild children, low for close ones. Right-click a tile to render it.'}
+          : 'Click the one closest to the design in your head. Click high on a tile for wild children, low for close ones. Right-click a tile to render it.'}
       </p>
       <div className="board">
         <div className="grid">

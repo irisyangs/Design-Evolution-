@@ -67,3 +67,14 @@ select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .row { margin-left: 0; }
 }
+
+.stepper { display: flex; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+.step { flex: 1; border-top: 4px solid var(--line); color: var(--muted); }
+.step.done { border-color: var(--accent); color: var(--fg); }
+.step.current { border-color: var(--accent); color: var(--fg); font-weight: 700; }
+.step button { all: unset; display: block; width: 100%; padding: 8px 4px; box-sizing: border-box; }
+.step button:not(:disabled) { cursor: pointer; text-decoration: underline; }
+.step button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.advanced { margin-top: 12px; }
+.advanced summary { cursor: pointer; font-weight: 600; }

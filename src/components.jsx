@@ -11,6 +11,24 @@ export function Sketch({ domain, genome, px = 150, labels = false, className = '
   return <canvas ref={ref} width={px * 2} height={px * 2} className={className} {...rest} />;
 }
 
+export function Stepper({ current, onGo }) {
+  const steps = ['Choose Product', 'Explore & Customize', 'Render & Export'];
+  return (
+    <ol className="stepper" aria-label="Design steps">
+      {steps.map((label, index) => {
+        const step = index + 1;
+        return (
+          <li key={label} className={`step${step === current ? ' current' : step < current ? ' done' : ''}`}>
+            <button type="button" onClick={() => onGo(step)} disabled={step === current} aria-current={step === current ? 'step' : undefined}>
+              {step}. {label}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function Chooser({ domains, samples, onChoose }) {
   return (
     <div className="chooser">
@@ -112,9 +130,9 @@ export function RenderStep({ domain, design, result, rendering, progress, error,
         </div>
       </div>
       <div className="render-right">
-        <div className="label">Rendered version</div>
+        <div className="label">{result ? 'Rendered version' : 'Render preview'}</div>
         <p className="hint">
-          {result ? `Made with ${renderer.name}.` : rendering ? renderer.id === 'meshy-text' ? 'Meshy is creating your 3D model…' : renderer.id === 'hunyuan3d' ? 'Hunyuan is creating your 3D model…' : renderer.id === 'tripo-api' ? 'Tripo via fal is creating your 3D model…' : 'FLUX is turning your sketch into a rendered product image…' : 'Render the sketch with the selected model.'}
+          {result ? `Made with ${renderer.name}.` : rendering ? renderer.id === 'meshy-text' ? 'Meshy is creating your 3D model…' : renderer.id === 'hunyuan3d' ? 'Hunyuan is creating your 3D model…' : renderer.id === 'tripo-api' ? 'Tripo via fal is creating your 3D model…' : 'FLUX is turning your sketch into a rendered product image…' : 'Click Render to generate a photorealistic version of your design.'}
         </p>
         <figure className="result" ref={frame}>
           {result && result.kind === 'image'
@@ -123,8 +141,12 @@ export function RenderStep({ domain, design, result, rendering, progress, error,
               ? <div className="paper model-note">{result.previewUrl && <img src={result.previewUrl} alt="3D model preview" />}<span>3D model ready. Download the model file to view or use it in a 3D application.</span></div>
               : <Sketch domain={domain} genome={design} px={520} className="paper" />}
           <figcaption>
-            <button type="button" className="primary" onClick={download}>{result?.kind === 'model' ? 'Download 3D model' : result ? 'Download' : 'Download sketch (PNG)'}</button>
-            <button type="button" onClick={() => onAgain(rendererId, prompt)} disabled={rendering}>{rendering ? 'Rendering…' : result ? 'Render again' : 'Render'}</button>
+            <button type="button" className={result ? '' : 'primary'} onClick={() => onAgain(rendererId, prompt)} disabled={rendering}>
+              {rendering ? 'Rendering…' : result ? 'Render again' : 'Render Design'}
+            </button>
+            <button type="button" className={result ? 'primary' : ''} onClick={download}>
+              {result?.kind === 'model' ? 'Download 3D model' : result ? 'Download Render' : 'Download Sketch (PNG)' }
+            </button>
           </figcaption>
         </figure>
         {error && <p className="error" role="alert">{error}</p>}
