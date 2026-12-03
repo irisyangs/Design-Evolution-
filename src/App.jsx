@@ -137,6 +137,7 @@ export default function App() {
   const [renderProgress, setRenderProgress] = useState(0);
   const [renderError, setRenderError] = useState('');
   const [log, setLog] = useState([]);
+  const [hover, setHover] = useState(null);         // where the mouse is on a tile, for the Explore/Refine hint
 
   const samples = useMemo(() => Object.fromEntries(domains.map((d) => [d.id, [0, 1, 2].map(() => randomGenome(d))])), []);
   const parent = trail[trail.length - 1] || null;
@@ -480,16 +481,29 @@ export default function App() {
       {researchControls}
       <p className="status">
         {borrowMode ? (donor == null ? 'Click the tile that has the feature you want.' : 'Now click the chip for that feature.')
-          : 'Step 2 of 3. Click the one closest to the design in your head. Click high on a tile for wild children, low for close ones. Right-click a tile to render it.'}
+          : 'Step 2 of 3. Click the one closest to the design in your mind. Click the top half of a tile to explore more possibilities, or the bottom half to refine it precisely. Right-click a tile to render it.'}
       </p>
       <div className="board">
         <div className="grid">
-          {cells.map((g, i) => (
-            <Sketch key={i} domain={domain} genome={g} labels draggable
-              className={`paper tile${parent && i === 0 ? ' parent' : ''}${donor === i ? ' donor' : ''}`}
-              onClick={(e) => tileClick(e, g, i)}
-              onContextMenu={(e) => { e.preventDefault(); openRender(g, candidateIds[i] || ''); }}
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'copy'; }} />
+                    {cells.map((g, i) => (
+            <div key={i} className="tile-wrap">
+              <Sketch domain={domain} genome={g} labels draggable
+                className={`paper tile${parent && i === 0 ? ' parent' : ''}${donor === i ? ' donor' : ''}`}
+                onClick={(e) => tileClick(e, g, i)}
+                onContextMenu={(e) => { e.preventDefault(); openRender(g, candidateIds[i] || ''); }}
+                onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'copy'; }}
+                onMouseMove={(e) => {
+                  const box = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - box.left, y = e.clientY - box.top;
+                  setHover({ i, x, y, top: y < box.height / 2, flip: x > box.width / 2 });
+                }}
+                onMouseLeave={() => setHover(null)} />
+              {!borrowMode && hover?.i === i && (
+                <div className={`tile-hint${hover.flip ? ' flip' : ''}`} style={{ left: hover.x, top: hover.y }}>
+                  {hover.top ? 'Explore More' : 'Refine This'}
+                </div>
+              )}
+            </div>
           ))}
         </div>
         <aside>

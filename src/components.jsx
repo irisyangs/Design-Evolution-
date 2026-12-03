@@ -28,14 +28,20 @@ export function Chooser({ domains, samples, onChoose }) {
 }
 
 export function KeepPanel({ domain, parent, trail, kept, borrowing, onToggle, onDropTile }) {
-  const names = domain.features.filter((f) => kept.has(f.id)).map((f) => f.name.toLowerCase());
+  
+  const total = domain.features.length;
+  const varying = domain.features.filter((f) => !kept.has(f.id)).map((f) => f.name);
+  const keptCount = total - varying.length;
+  const summary = keptCount === 0 ? `All ${total} features can vary.`
+    : keptCount === total ? `All ${total} features kept.`
+    : `${keptCount} ${keptCount === 1 ? 'feature' : 'features'} kept · ${varying.length <= 2 ? varying.join(', ') : varying.length} will vary`;
   const hint = !parent ? 'Make a first pick, then keep what you like.'
     : borrowing ? 'Now click the chip for the feature you want from that tile.'
-    : names.length ? `Kept: ${names.join(', ')}. Everything else keeps changing.`
     : 'Click a chip to keep that feature. Drag a tile onto a chip to borrow its feature.';
   return (
     <section>
       <div className="label">Keep</div>
+      {parent && <p className="hint"><strong>{summary}</strong></p>}
       <p className="hint">{hint}</p>
       <div className="keep">
         {domain.features.map((f, n) => {
@@ -49,7 +55,7 @@ export function KeepPanel({ domain, parent, trail, kept, borrowing, onToggle, on
               onDrop={(e) => { e.preventDefault(); onDropTile(f.id, Number(e.dataTransfer.getData('text/plain'))); }}>
               <Sketch domain={domain} genome={featureSample(domain, f, parent)} px={56} />
               <div className="chip-name">{n + 1}. {f.name}{none ? ' (none)' : ''}</div>
-              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'changing'}</div>
+              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'Will vary'}</div>
             </button>
           );
         })}
