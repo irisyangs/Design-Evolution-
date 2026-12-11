@@ -395,8 +395,9 @@ export default function App() {
     />
   );
 
-  // Keys 1 to 9 keep or free a feature.
   useEffect(() => { setVisible(shownCount(trail.length)); }, [cells]);
+  
+  // Keys 1 to 9 keep or free a feature.
   useEffect(() => {
     const onKey = (e) => {
       const n = Number(e.key);
