@@ -14,6 +14,9 @@ import {
 } from './research.js';
 
 const COUNT = 36;
+const SHOWN_LATE = 18;
+const shownCount = (picks) => (picks >= 2 ? SHOWN_LATE : COUNT); 
+
 
 function categoryFor(domain) {
   if (domain.id === 'tops') return 'top';
@@ -137,6 +140,7 @@ export default function App() {
   const [renderProgress, setRenderProgress] = useState(0);
   const [renderError, setRenderError] = useState('');
   const [log, setLog] = useState([]);
+  const [visible, setVisible] = useState(COUNT);
   const [hover, setHover] = useState(null);         // where the mouse is on a tile, for the Explore/Refine hint
 
   const samples = useMemo(() => Object.fromEntries(domains.map((d) => [d.id, [0, 1, 2].map(() => randomGenome(d))])), []);
@@ -161,14 +165,19 @@ export default function App() {
     return updated;
   }
 
-  function candidateShownEvents(d, genomes, ids, boardGeneration) {
-    return genomes.map((genome, index) => ({
+  function candidateShownEvents(d, genomes, ids, boardGeneration, from = 0, to = genomes.length) {
+    return genomes.slice(from, to).map((genome, k) => ({
       event_type: 'candidate_shown',
       generation_index: boardGeneration,
       product_category: categoryFor(d),
-      candidate_id: ids[index],
+      candidate_id: ids[from + k],
       genome_parameters: genome,
     }));
+  }
+
+  function showMore() {
+    persistResearchEvents(candidateShownEvents(domain, cells, candidateIds, generationIndex, visible, cells.length));
+    setVisible(cells.length);
   }
 
   function start(d) {
@@ -210,6 +219,7 @@ export default function App() {
       controlSelectedId = '',
       controlGenome = g,
       extra = {},
+      picks = trail.length + 1,
     } = options;
     const nextGenerationIndex = generationIndex + 1;
     const nextCells = nextGeneration(domain, g, s, keptNow, COUNT);
@@ -231,7 +241,7 @@ export default function App() {
         selected_candidate_id: selectedId, genome_parameters: g,
       });
     }
-    events.push(...candidateShownEvents(domain, nextCells, nextIds, nextGenerationIndex));
+    events.push(...candidateShownEvents(domain, nextCells, nextIds, nextGenerationIndex, 0, shownCount(picks)));
     persistResearchEvents(events);
 
     setStrength(s);
@@ -255,7 +265,7 @@ export default function App() {
       event_type: 'control_changed', generation_index: generationIndex,
       product_category: categoryFor(domain), candidate_id: parentId,
       selected_candidate_id: parentId, genome_parameters: parent, control_action: action,
-    }, ...candidateShownEvents(domain, nextCells, nextIds, nextGenerationIndex)];
+    }, ...candidateShownEvents(domain, nextCells, nextIds, nextGenerationIndex, 0, shownCount(trail.length))];
     persistResearchEvents(events);
     setGenerationIndex(nextGenerationIndex); setCandidateIds(nextIds); setCells(nextCells);
   }
@@ -294,6 +304,7 @@ export default function App() {
       selectedId: trailCandidateIds[i] || '',
       selectedGeneration: trailGenerationIndices[i] ?? generationIndex,
       trailId: trailCandidateIds[i] || '',
+      picks: i + 1,
     });
   }
 
@@ -384,6 +395,8 @@ export default function App() {
     />
   );
 
+  useEffect(() => { setVisible(shownCount(trail.length)); }, [cells]);
+  
   // Keys 1 to 9 keep or free a feature.
   useEffect(() => {
     const onKey = (e) => {
@@ -485,7 +498,7 @@ export default function App() {
       </p>
       <div className="board">
         <div className="grid">
-                    {cells.map((g, i) => (
+                    {cells.slice(0, visible).map((g, i) => (
             <div key={i} className="tile-wrap">
               <Sketch domain={domain} genome={g} labels draggable
                 className={`paper tile${parent && i === 0 ? ' parent' : ''}${donor === i ? ' donor' : ''}`}
@@ -505,6 +518,11 @@ export default function App() {
               )}
             </div>
           ))}
+          {visible < cells.length && (
+            <button type="button" className="show-more" onClick={showMore}>
+              Show more designs ({cells.length - visible})
+            </button>
+          )}
         </div>
         <aside>
           <KeepPanel domain={domain} parent={parent} trail={trail} kept={kept} borrowing={borrowMode && donor != null}
