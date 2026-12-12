@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { domains } from './domains/index.js';
 import { randomGenome, nextGeneration, mutate, borrowFeature } from './engine.js';
-import { Sketch, Chooser, KeepPanel, Trail, RenderStep, ResearchRatings } from './components.jsx';
+import { Sketch, Chooser, KeepPanel, Trail, RenderStep, Stepper, ResearchRatings } from './components.jsx';
 import { renderers } from './renderers.js';
 import {
   beginSession,
@@ -490,6 +490,7 @@ export default function App() {
           <button type="button" onClick={() => start(domain)}>Start over</button>
           <button type="button" onClick={() => setDomain(null)}>Change category</button>
         </div>
+
       </header>
       {researchControls}
       <p className="status">
