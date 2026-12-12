@@ -46,14 +46,20 @@ export function Chooser({ domains, samples, onChoose }) {
 }
 
 export function KeepPanel({ domain, parent, trail, kept, borrowing, onToggle, onDropTile }) {
-  const names = domain.features.filter((f) => kept.has(f.id)).map((f) => f.name.toLowerCase());
+  
+  const total = domain.features.length;
+  const varying = domain.features.filter((f) => !kept.has(f.id)).map((f) => f.name);
+  const keptCount = total - varying.length;
+  const summary = keptCount === 0 ? `All ${total} features can vary.`
+    : keptCount === total ? `All ${total} features kept.`
+    : `${keptCount} ${keptCount === 1 ? 'feature' : 'features'} kept · ${varying.length <= 2 ? varying.join(', ') : varying.length} will vary`;
   const hint = !parent ? 'Make a first pick, then keep what you like.'
     : borrowing ? 'Now click the chip for the feature you want from that tile.'
-    : names.length ? `Kept: ${names.join(', ')}. Everything else keeps changing.`
     : 'Click a chip to keep that feature. Drag a tile onto a chip to borrow its feature.';
   return (
     <section>
       <div className="label">Keep</div>
+      {parent && <p className="hint"><strong>{summary}</strong></p>}
       <p className="hint">{hint}</p>
       <div className="keep">
         {domain.features.map((f, n) => {
@@ -67,7 +73,7 @@ export function KeepPanel({ domain, parent, trail, kept, borrowing, onToggle, on
               onDrop={(e) => { e.preventDefault(); onDropTile(f.id, Number(e.dataTransfer.getData('text/plain'))); }}>
               <Sketch domain={domain} genome={featureSample(domain, f, parent)} px={56} />
               <div className="chip-name">{n + 1}. {f.name}{none ? ' (none)' : ''}</div>
-              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'changing'}</div>
+              <div className="chip-state">{isKept ? 'KEPT (click to free)' : steady ? 'steady: keep it?' : 'Will vary'}</div>
             </button>
           );
         })}
@@ -84,6 +90,45 @@ export function Trail({ domain, trail, onBack }) {
         {trail.map((g, i) => (
           <Sketch key={i} domain={domain} genome={g} px={46} className="crumb" title={`Go back to pick ${i + 1}`} onClick={() => onBack(i)} />
         ))}
+      </div>
+    </section>
+  );
+}
+
+export function ResearchRatings({ generationIndex, selectedGenerationIndex, onSave }) {
+  const [similarity, setSimilarity] = useState('');
+  const [control, setControl] = useState('');
+  const [dismissed, setDismissed] = useState(false);
+
+  if (dismissed) return null;
+
+  return (
+    <section className="research-ratings" aria-labelledby="research-ratings-title">
+      <div className="label" id="research-ratings-title">Study ratings</div>
+      <label htmlFor="similarity-rating">Similarity of the selected design to your original concept (1–10)</label>
+      <select id="similarity-rating" value={similarity} onChange={(event) => setSimilarity(event.target.value)}>
+        <option value="">Choose a rating</option>
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((rating) => (
+          <option key={rating} value={rating}>{rating}</option>
+        ))}
+      </select>
+      <label htmlFor="control-rating">How predictable and controllable did this generation feel? (1–10)</label>
+      <select id="control-rating" value={control} onChange={(event) => setControl(event.target.value)}>
+        <option value="">Choose a rating</option>
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((rating) => (
+          <option key={rating} value={rating}>{rating}</option>
+        ))}
+      </select>
+      <p className="hint">
+        Similarity refers to the selected design from generation {selectedGenerationIndex};
+        control refers to the options shown in generation {generationIndex}.
+      </p>
+      <div className="row research-rating-actions">
+        <button type="button" className="primary" disabled={!similarity || !control}
+          onClick={() => { onSave(Number(similarity), Number(control)); setDismissed(true); }}>
+          Save ratings
+        </button>
+        <button type="button" onClick={() => setDismissed(true)}>Skip ratings</button>
       </div>
     </section>
   );
